@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Schulplaner</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #eab308;
+      --accent-soft: #fef9c3;
+      --border: #e5e7eb;
+      --ok: #16a34a;
+      --soon: #ea580c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom));
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+      gap: 8px; margin: 12px 0 16px;
+    }
+    h1 { font-size: 24px; margin: 0; }
+    .sub { color: var(--muted); font-size: 14px; }
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--accent);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.04);
+    }
+    .hero-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+    .hero-days { font-size: 44px; font-weight: 800; line-height: 1.05; margin: 6px 0; }
+    .hero-title { font-size: 18px; font-weight: 700; }
+    .hero-meta { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+    }
+    button, input, select {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #111827; }
+    .list { display: grid; gap: 10px; }
+    .item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .item.done { opacity: .55; }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      margin-left: 6px;
+    }
+    .days-pill {
+      min-width: 88px;
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #f3f4f6;
+      font-weight: 800;
+    }
+    .days-pill.soon { background: #ffedd5; color: var(--soon); }
+    .days-pill.done { background: #dcfce7; color: var(--ok); }
+    .add-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .small { font-size: 12px; color: var(--muted); }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#111318; --card:#1b1e25; --text:#f3f4f6; --muted:#9ca3af; --accent-soft:#4a3f0c; --border:#30343d; --ok:#86efac; --soon:#fdba74; color-scheme: dark; }
+      .days-pill { background: #2a2e37; }
+      .days-pill.soon { background: #4a2a12; }
+      .days-pill.done { background: #12391f; }
+    }
+    .view[hidden], .back[hidden] { display: none; }
+    .back { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 12px 28px; box-shadow: 0 4px 14px rgba(0,0,0,.2); color: var(--text); font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .wrap { padding-bottom: 72px; }
+    .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .tile { background: var(--card); border: 1px solid var(--border); border-bottom: 6px solid var(--c); border-radius: 18px; padding: 24px 12px; text-align: center; font-weight: 800; color: var(--text); text-decoration: none; }
+    .tile b { display: block; font-size: 38px; margin-bottom: 6px; }
+    .monthbar { display: flex; justify-content: space-between; align-items: center; }
+    .monthbar h2 { font-size: 20px; }
+    .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+    .day { background: var(--card); border: 1px solid var(--border); border-radius: 8px; min-height: 66px; padding: 3px; font-size: 11px; }
+    .chip { display: block; margin-top: 2px; border-radius: 4px; background: var(--accent-soft); font-weight: 700; white-space: nowrap; overflow: hidden; }
+    .chip.exam { border: 2px solid var(--text); }
+    .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .goal { background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 10px; text-align: center; font-weight: 700; }
+    .goal div { font-size: 30px; font-weight: 800; }
+    .goal.up { border-color: var(--ok); }
+    .goal .arrow { color: var(--ok); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Schulplaner</h1>
+        <div class="sub" id="todayText"></div>
+      </div>
+    </header>
+
+    <a href="#start" id="back" class="back">🏠 Home</a>
+    <section class="view" id="v-start">
+      <div class="hero" id="hero"></div>
+      <nav class="tiles">
+        <a class="tile" href="#termine" style="--c:#eab308"><b>📝</b>Termine</a>
+        <a class="tile" href="#monatsplan" style="--c:#3b82f6"><b>📅</b>Monatsplan</a>
+        <a class="tile" href="#noten" style="--c:#16a34a"><b>🎓</b>Noten</a>
+        <a class="tile" href="#zielnoten" style="--c:#a855f7"><b>🎯</b>Zielnoten</a>
+      </nav>
+    </section>
+
+    <section class="view" id="v-termine">
+      <div class="toolbar">
+        <button id="toggleDoneBtn" type="button">Erledigte ausblenden</button>
+        <button id="resetBtn" type="button">Plan zurücksetzen</button>
+      </div>
+      <main class="list" id="list"></main>
+      <form class="add-box" id="addForm">
+        <input type="date" id="fDate" required />
+        <input type="text" id="fFach" placeholder="Fach (z. B. WIRE)" required />
+        <input type="text" id="fLp" placeholder="LP (optional)" />
+        <select id="fSt"><option value="T">Test (3 Lerntage)</option><option value="S">Schularbeit (5 Lerntage)</option></select>
+        <button class="primary" type="submit">+ Termin</button>
+      </form>
+      <p class="small">T = Test, S = Schularbeit.</p>
+    </section>
+
+    <section class="view" id="v-monatsplan">
+      <div class="monthbar">
+        <button type="button" id="prevM">‹</button><h2 id="monthName"></h2><button type="button" id="nextM">›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <p class="small">▶ = Lernbeginn, gelb = Lerntag, dunkel umrandet = Prüfung</p>
+      <div class="list" id="starts"></div>
+    </section>
+
+    <section class="view" id="v-zielnoten">
+      <h2>Zielnoten</h2>
+      <label style="display:block;font-weight:700">Mein Zielschnitt <input type="number" id="target" min="1" max="5" step="0.1" placeholder="z. B. 2" style="width:100px"></label>
+      <p id="goal"></p>
+      <div class="goals" id="goalCards"></div>
+    </section>
+
+    <div class="view" id="v-noten">
+      <section class="add-box" style="display:block">
+        <h2 style="font-size:20px;margin:0 0 8px">Notendurchschnitt</h2>
+        <div id="avg" style="font-size:36px;font-weight:800"></div>
+        <div class="small" id="avgInfo"></div>
+        <div id="grades" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0"></div>
+        <button type="button" id="clearGrades">Noten löschen</button>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ipad_exam_countdown_v1";
+    const DEFAULT_EXAMS = [
+      { id: "1", date: "2027-01-11", fach: "WIRE", lp: "KosE", st: "T", done: false },
+      { id: "2", date: "2027-01-14", fach: "FET",  lp: "MunD", st: "T", done: false },
+      { id: "3", date: "2027-01-15", fach: "FET",  lp: "MaiN", st: "T", done: false },
+      { id: "4", date: "2027-01-19", fach: "PDEM", lp: "ElIT", st: "T", done: false },
+      { id: "5", date: "2027-01-22", fach: "AM",   lp: "HraC", st: "S", done: false },
+      { id: "6", date: "2027-01-25", fach: "TMB",  lp: "SchM", st: "S", done: false },
+      { id: "7", date: "2027-01-28", fach: "RoAS", lp: "StiT", st: "T", done: false },
+      { id: "8", date: "2027-02-02", fach: "AUT",  lp: "StiT", st: "T", done: false }
+    ];
+
+    let hideDone = false;
+
+    function startOfDay(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    function parseISO(iso) {
+      const [y, m, day] = iso.split("-").map(Number);
+      return new Date(y, m - 1, day);
+    }
+    function daysUntil(iso) {
+      const now = startOfDay(new Date());
+      const target = startOfDay(parseISO(iso));
+      return Math.round((target - now) / 86400000);
+    }
+    function loadExams() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : structuredClone(DEFAULT_EXAMS);
+      } catch {
+        return structuredClone(DEFAULT_EXAMS);
+      }
+    }
+    function saveExams(exams) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(exams)); } catch {}
+    }
+    function fmtDate(iso) {
+      return parseISO(iso).toLocaleDateString("de-AT", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function render() {
+      const today = new Date();
+      document.getElementById("todayText").textContent =
+        "Heute: " + today.toLocaleDateString("de-AT", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+
+      const exams = loadExams().sort((a, b) => a.date.localeCompare(b.date));
+      const upcoming = exams.filter(e => !e.done && daysUntil(e.date) >= 0);
+      const hero = document.getElementById("hero");
+
+      if (upcoming.length > 0) {
+        const next = upcoming[0];
+        const d = daysUntil(next.date);
+        hero.innerHTML = `
+          <div class="hero-label">Nächste Prüfung</div>
+          <div class="hero-days">${d === 0 ? "HEUTE" : d === 1 ? "1 Tag" : d + " Tage"}</div>
+          <div class="hero-title">${next.fach} ${next.st ? `<span class="badge">${next.st}</span>` : ""}</div>
+          <div class="hero-meta">${fmtDate(next.date)}${next.lp ? " · LP: " + next.lp : ""}</div>
+        `;
+      } else {
+        hero.innerHTML = `
+          <div class="hero-label">Status</div>
+          <div class="hero-title">Keine offenen Prüfungen mehr im Plan.</div>
+        `;
+      }
+
+      const list = document.getElementById("list");
+      const visible = exams.filter(e => !(hideDone && e.done));
+      list.innerHTML = visible.map(e => {
+        const d = daysUntil(e.date);
+        const pillClass = e.done ? "done" : (d >= 0 && d <= 7 ? "soon" : "");
+        const pillText = e.done ? "Erledigt" : (d === 0 ? "Heute" : d > 0 ? `${d} d` : `${Math.abs(d)} d her`);
+        return `
+          <div class="item ${e.done ? "done" : ""}">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <input type="checkbox" ${e.done ? "checked" : ""} onchange="toggleDone('${e.id}')" style="width:20px;height:20px;" />
+              <div>
+                <div style="font-weight:700;">${e.fach} ${e.st ? `<span class="badge">${e.st}</span>` : ""}</div>
+                <div class="small">${fmtDate(e.date)}${e.lp ? " · LP: " + e.lp : ""}</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="days-pill ${pillClass}">${pillText}</div>
+              <button type="button" onclick="removeExam('${e.id}')" title="Löschen">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.toggleDone = function(id) {
+      const exams = loadExams().map(e => e.id === id ? { ...e, done: !e.done } : e);
+      saveExams(exams);
+      render();
+    };
+    window.removeExam = function(id) {
+      const exams = loadExams().filter(e => e.id !== id);
+      saveExams(exams);
+      render();
+    };
+
+    document.getElementById("addForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const exams = loadExams();
+      exams.push({
+        id: String(Date.now()),
+        date: document.getElementById("fDate").value,
+        fach: document.getElementById("fFach").value.trim(),
+        lp: document.getElementById("fLp").value.trim(),
+        st: document.getElementById("fSt").value.trim(),
+        done: false
+      });
+      saveExams(exams);
+      ev.target.reset();
+      render();
+    });
+
+    document.getElementById("toggleDoneBtn").addEventListener("click", (ev) => {
+      hideDone = !hideDone;
+      ev.target.textContent = hideDone ? "Erledigte anzeigen" : "Erledigte ausblenden";
+      render();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      render();
+    });
+
+    const GRADE_KEY = "noten_v1";
+    const SUBJECTS = ["AM","D","E1","NW2","RK","GGP","WIRE","TMB","FET","AUT","ROAS_1","WBVB","KOP1","PM"];
+    let grades = {};
+    try { grades = JSON.parse(localStorage.getItem(GRADE_KEY)) || {}; } catch {}
+
+    function renderGrades() {
+      document.getElementById("grades").innerHTML = SUBJECTS.map(f => `
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700">
+          ${f === "PM" ? "Projektmanagement" : f}
+          <select data-f="${f}">
+            ${["", 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${String(grades[f] || "") === String(n) ? "selected" : ""}>${n || "–"}</option>`).join("")}
+          </select>
+        </label>`).join("");
+      calcAverage();
+    }
+
+    function calcAverage() {
+      const values = SUBJECTS.filter(f => f !== "KOP1" && f !== "PM" && grades[f]).map(f => Number(grades[f]));
+      const parts = [["KOP1", 4], ["PM", 2]].filter(([f]) => grades[f]);
+      let info = "";
+      if (parts.length) {
+        const hours = parts.reduce((a, [, h]) => a + h, 0);
+        const exact = parts.reduce((a, [f, h]) => a + Number(grades[f]) * h, 0) / hours;
+        values.push(Math.round(exact));
+        info = parts.length === 2
+          ? ` KOP1 + PM: ${exact.toFixed(2).replace(".", ",")}, zählt als ${Math.round(exact)}.`
+          : " KOP1 + PM: erst eine der beiden Noten eingetragen.";
+      }
+      const avg = values.reduce((a, b) => a + b, 0) / values.length;
+      document.getElementById("avg").textContent = values.length ? avg.toFixed(2).replace(".", ",") : "–";
+      document.getElementById("avgInfo").textContent = `${values.length} Noten gewertet.${info}`;
+      calcGoal();
+    }
+
+    function calcGoal() {
+      const MAIN = ["AM", "E1", "TMB", "D"];
+      const out = document.getElementById("goal");
+      const input = document.getElementById("target");
+      if (document.activeElement !== input) input.value = grades.ziel || "";
+      const units = SUBJECTS.filter(f => f !== "KOP1" && f !== "PM").map(f => ({ name: f, g: Number(grades[f]) || 0 }));
+      const parts = [["KOP1", 4], ["PM", 2]].filter(([f]) => grades[f]);
+      const hours = parts.reduce((a, [, h]) => a + h, 0);
+      units.push({ name: "KOP1 + PM", g: hours ? Math.round(parts.reduce((a, [f, h]) => a + Number(grades[f]) * h, 0) / hours) : 0 });
+      units.forEach(u => u.now = u.g);
+      const done = units.filter(u => u.g);
+      const open = units.length - done.length;
+      const target = Number(grades.ziel);
+      if (!done.length) out.textContent = "Trag zuerst auf der Noten-Seite deine aktuellen Noten ein.";
+      else if (!(target >= 1 && target <= 5)) out.textContent = "Gib einen Zielschnitt zwischen 1 und 5 ein.";
+      else {
+        let missing = done.reduce((a, u) => a + u.g, 0) + open - Math.floor(target * units.length + 1e-9);
+        while (missing > 0) {
+          let pool = done.filter(u => u.now === u.g && u.g > 1 && !MAIN.includes(u.name));
+          if (!pool.length) pool = done.filter(u => u.now === u.g && u.g > 1);
+          if (!pool.length) break;
+          pool.sort((a, b) => b.now - a.now)[0].now--;
+          missing--;
+        }
+        const changed = done.some(u => u.now < u.g);
+        out.textContent = (changed ? "Die grünen Pfeile zeigen, wo du dich verbessern musst." : "Bei den eingetragenen Noten musst du nichts verbessern.")
+          + (open ? ` Gerechnet ist mit einer 1 in allen ${open} offenen Fächern.` : "");
+        if (missing > 0) out.textContent += ` Mit je einer Stufe ist dein Ziel nicht erreichbar, der beste Schnitt wäre ${((done.reduce((a, u) => a + u.now, 0) + open) / units.length).toFixed(2).replace(".", ",")}.`;
+      }
+      document.getElementById("goalCards").innerHTML = [...units].sort((a, b) => (b.g - b.now) - (a.g - a.now)).map(u => `
+        <div class="goal ${u.now < u.g ? "up" : ""}">${u.name}
+          <div>${u.now < u.g ? `${u.g} <span class="arrow">▲ ${u.now}</span>` : u.g || "–"}</div>
+        </div>`).join("");
+    }
+    document.getElementById("target").addEventListener("input", (ev) => {
+      grades.ziel = ev.target.value;
+      saveGrades();
+      calcGoal();
+    });
+
+    function saveGrades() {
+      try { localStorage.setItem(GRADE_KEY, JSON.stringify(grades)); } catch {}
+    }
+    document.getElementById("grades").addEventListener("change", (ev) => {
+      grades[ev.target.dataset.f] = ev.target.value;
+      saveGrades();
+      calcAverage();
+    });
+    document.getElementById("clearGrades").addEventListener("click", () => {
+      grades = {};
+      saveGrades();
+      renderGrades();
+    });
+
+    let shown = null;
+    function learnDays(e) { return String(e.st).toUpperCase().includes("S") ? 5 : 3; }
+    function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+
+    function renderPlan() {
+      const open = loadExams().filter(e => !e.done).sort((a, b) => a.date.localeCompare(b.date));
+      const all = loadExams();
+      const plan = open.map(e => {
+        const day = parseISO(e.date);
+        let start = addDays(day, -learnDays(e));
+        all.forEach(o => { if (o.date < e.date && parseISO(o.date) > start) start = parseISO(o.date); });
+        return { ...e, day, start, count: Math.round((day - start) / 86400000) };
+      });
+      if (!shown) {
+        const next = plan.find(e => daysUntil(e.date) >= 0);
+        const d = next ? next.start : new Date();
+        shown = new Date(d.getFullYear(), d.getMonth(), 1);
+      }
+      const y = shown.getFullYear(), m = shown.getMonth();
+      document.getElementById("monthName").textContent = shown.toLocaleDateString("de-AT", { month: "long", year: "numeric" });
+      let cells = ["Mo","Di","Mi","Do","Fr","Sa","So"].map(t => `<div class="small">${t}</div>`).join("");
+      cells += "<div></div>".repeat((shown.getDay() + 6) % 7);
+      for (let n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) {
+        const t = new Date(y, m, n).getTime();
+        const chips = plan.map(e => {
+          if (t === e.day.getTime()) return `<span class="chip exam">${e.fach}</span>`;
+          if (t >= e.start.getTime() && t < e.day.getTime()) return `<span class="chip">${t === e.start.getTime() ? "▶" : ""}${e.fach}</span>`;
+          return "";
+        }).join("");
+        cells += `<div class="day">${n}${chips}</div>`;
+      }
+      document.getElementById("cal").innerHTML = cells;
+      const short = d => d.toLocaleDateString("de-AT", { weekday: "short", day: "2-digit", month: "2-digit" });
+      const inMonth = d => d.getFullYear() === y && d.getMonth() === m;
+      document.getElementById("starts").innerHTML = plan.filter(e => inMonth(e.start) || inMonth(e.day)).map(e => `
+        <div class="item"><div><b>${e.fach}</b><div class="small">${learnDays(e) === 5 ? "Schularbeit" : "Test"} am ${short(e.day)} · ${e.count} von ${learnDays(e)} Lerntagen</div></div>
+        <div class="days-pill">ab ${short(e.start)}</div></div>`).join("") || `<p class="small">In diesem Monat ist nichts zu lernen.</p>`;
+    }
+    function moveMonth(n) { shown = new Date(shown.getFullYear(), shown.getMonth() + n, 1); renderPlan(); }
+    document.getElementById("prevM").addEventListener("click", () => moveMonth(-1));
+    document.getElementById("nextM").addEventListener("click", () => moveMonth(1));
+
+    function route() {
+      const name = ["termine", "monatsplan", "noten", "zielnoten"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "start";
+      document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-" + name);
+      document.getElementById("back").hidden = name === "start";
+      renderPlan();
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", route);
+
+    renderGrades();
+    render();
+    route();
+  </script>
+</body>
+</html>
